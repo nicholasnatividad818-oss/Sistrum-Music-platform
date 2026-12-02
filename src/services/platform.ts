@@ -306,6 +306,16 @@ export interface PublishTrackInput {
   synthPreset?: Track['synthPreset'];
 }
 
+// supabase-js returns PostgREST/storage failures as plain objects (not Error instances),
+// so callers that check `instanceof Error` would otherwise show a generic message.
+function toError(error: unknown, fallback: string): Error {
+  if (error instanceof Error) return error;
+  const message = typeof error === 'object' && error !== null && 'message' in error
+    ? String((error as { message?: unknown }).message || '')
+    : '';
+  return new Error(message || fallback, { cause: error });
+}
+
 export async function publishTrack(input: PublishTrackInput): Promise<void> {
   if (!isSupabaseConfigured) throw new Error('Publishing needs VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on Vercel.');
   if (!input.title.trim() || input.title.trim().length > 200) throw new Error('Enter a title of 1–200 characters.');
@@ -355,13 +365,16 @@ export async function publishTrack(input: PublishTrackInput): Promise<void> {
       tags: input.tags,
       waveform_data: input.waveformData,
       description: input.description.trim(),
-      lyrics: input.lyrics?.trim() || null,
+      // Only send lyrics when present so tracks still publish on databases that have not yet
+      // applied supabase/migrations/20260917162000_track_lyrics.sql.
+      ...(input.lyrics?.trim() ? { lyrics: input.lyrics.trim() } : {}),
       synth_preset: input.synthPreset || 'synthwave',
       is_public: true,
       release_date: new Date().toISOString(),
     });
     if (error) throw error;
-  } catch (error) {
+  } catch (caught) {
+    const error = toError(caught, 'Unable to publish this track.');
     const cleanup = await Promise.allSettled(uploaded.map((item) => supabase.storage.from(item.bucket).remove([item.path])));
     if (cleanup.some((result) => result.status === 'rejected' || result.value.error)) {
       throw new Error('Publishing failed and uploaded files could not be cleaned up. Contact support before uploading again.', { cause: error });
