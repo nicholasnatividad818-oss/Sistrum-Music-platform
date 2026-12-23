@@ -1,10 +1,12 @@
 import { FormEvent, useState } from 'react';
 import { KeyRound, Loader2, LogIn, UserPlus, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { sendPasswordReset, signIn, signUp } from '../services/auth';
+import { sendPasswordReset, signIn, signInWithGoogle, signUp } from '../services/auth';
 
 interface AuthModalProps {
   recovery?: boolean;
+  callbackError?: string;
+  onClearCallbackError: () => void;
   onRecovered: () => void;
   isOpen: boolean;
   onClose: () => void;
@@ -14,6 +16,8 @@ interface AuthModalProps {
 
 export function AuthModal({
   recovery = false,
+  callbackError = '',
+  onClearCallbackError,
   onRecovered,
   isOpen,
   onClose,
@@ -33,6 +37,7 @@ export function AuthModal({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    onClearCallbackError();
     setBusy(true);
     setError('');
     setMessage('');
@@ -65,7 +70,21 @@ export function AuthModal({
     }
   }
 
+  async function handleGoogle() {
+    onClearCallbackError();
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await signInWithGoogle(accepted);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Google sign-in failed. Please try again.');
+      setBusy(false);
+    }
+  }
+
   async function handleReset() {
+    onClearCallbackError();
     if (!email.trim()) {
       setError('Enter your email first.');
       return;
@@ -115,7 +134,7 @@ export function AuthModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === 'signup' && (
+          {!recovery && mode === 'signup' && (
             <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-neutral-300">Artist or display name</span>
               <input
@@ -152,7 +171,7 @@ export function AuthModal({
             />
           </label>
 
-          {mode === 'signup' && (
+          {!recovery && mode === 'signup' && (
             <label className="flex items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-900/60 p-3 text-xs text-neutral-300">
               <input
                 type="checkbox"
@@ -174,9 +193,9 @@ export function AuthModal({
             </label>
           )}
 
-          {error && (
+          {(error || callbackError) && (
             <div role="alert" className="rounded-xl border border-rose-900/60 bg-rose-950/40 p-3 text-xs text-rose-200">
-              {error}
+              {error || callbackError}
             </div>
           )}
           {message && (
@@ -195,7 +214,24 @@ export function AuthModal({
           </button>
         </form>
 
-        <div className="mt-5 flex items-center justify-between text-xs">
+        {!recovery && (
+          <div className="mt-4 space-y-3">
+            <div className="flex items-center gap-3 text-xs text-neutral-500">
+              <span className="h-px flex-1 bg-neutral-800" /> or <span className="h-px flex-1 bg-neutral-800" />
+            </div>
+            {mode === 'signin' && (
+              <label className="flex items-start gap-3 text-xs text-neutral-300">
+                <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="mt-0.5 accent-[#ff5500]" />
+                <span>To continue with Google, I own or control the rights to what I upload and agree to the <button type="button" onClick={onOpenTerms} className="text-[#ff5500] underline">Terms</button> and <button type="button" onClick={onOpenPrivacy} className="text-[#ff5500] underline">Privacy Policy</button>.</span>
+              </label>
+            )}
+            <button type="button" disabled={busy || !accepted} onClick={handleGoogle} className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-600 bg-white px-4 py-3 text-sm font-bold text-neutral-900 hover:bg-neutral-100 disabled:opacity-60">
+              Continue with Google
+            </button>
+          </div>
+        )}
+
+        {!recovery && <div className="mt-5 flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={() => {
@@ -208,12 +244,12 @@ export function AuthModal({
             {mode === 'signin' ? 'Need an account?' : 'Already have an account?'}
           </button>
           {mode === 'signin' && (
-            <button type="button" onClick={handleReset} className="flex items-center gap-1 text-neutral-500 hover:text-[#ff5500]">
+            <button type="button" onClick={handleReset} disabled={busy} className="flex items-center gap-1 text-neutral-500 hover:text-[#ff5500]">
               <KeyRound className="h-3.5 w-3.5" />
               Reset password
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );
