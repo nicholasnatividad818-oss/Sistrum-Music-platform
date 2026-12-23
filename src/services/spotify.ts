@@ -76,7 +76,7 @@ async function exchange(params: URLSearchParams): Promise<Session> {
 }
 export function hasSpotifyCallback() {
   const params = new URLSearchParams(window.location.search);
-  return params.has('state') && (params.has('code') || params.has('error'));
+  return params.get('auth') !== 'google' && params.has('state') && (params.has('code') || params.has('error'));
 }
 async function rememberAccount() {
   try {

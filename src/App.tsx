@@ -14,7 +14,7 @@ import { Track, Artist, Playlist, Comment, ActiveTab, EqualizerSettings, LegalDo
 import { audioEngine } from './services/audioEngine';
 import { supabase } from './lib/supabase';
 import { captureSistrum, identifySistrumUser } from './lib/posthog';
-import { signOut } from './services/auth';
+import { completeGoogleSignIn, signOut } from './services/auth';
 import {
   createComment,
   createPlaylist,
@@ -101,6 +101,7 @@ export default function App() {
   const [shareModalTrack, setShareModalTrack] = useState<Track | null>(null);
   const [playlistModalTrack, setPlaylistModalTrack] = useState<Track | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authCallbackError, setAuthCallbackError] = useState('');
   const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null);
   const [reportModalTrack, setReportModalTrack] = useState<Track | null>(null);
   const [accountDeletePending, setAccountDeletePending] = useState(false);
@@ -150,6 +151,16 @@ export default function App() {
       if (event === 'PASSWORD_RECOVERY') { setRecovering(true); setIsAuthOpen(true); }
     });
     return () => { ++requestVersion.current; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void completeGoogleSignIn().catch((caught) => {
+      if (!active) return;
+      setAuthCallbackError(caught instanceof Error ? caught.message : 'Google sign-in could not be completed.');
+      setIsAuthOpen(true);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -746,6 +757,8 @@ export default function App() {
 
       <AuthModal
         recovery={recovering}
+        callbackError={authCallbackError}
+        onClearCallbackError={() => setAuthCallbackError('')}
         onRecovered={() => setRecovering(false)}
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}

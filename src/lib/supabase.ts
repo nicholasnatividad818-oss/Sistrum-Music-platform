@@ -16,13 +16,18 @@ if (supabasePublishableKey?.startsWith('sb_secret_')) {
 const url = isSupabaseConfigured ? supabaseUrl : 'https://unconfigured.supabase.local';
 const key = isSupabaseConfigured ? supabasePublishableKey : 'public-unconfigured';
 
+// Capture before the SDK consumes the PKCE code from the URL.
+export const googleCallbackUrl = typeof window === 'undefined' ? null : new URL(window.location.href);
+
 export const supabase = createClient<Database>(url, key, {
   auth: {
+    flowType: 'pkce',
     persistSession: isSupabaseConfigured,
     autoRefreshToken: isSupabaseConfigured,
     detectSessionInUrl:
       isSupabaseConfigured &&
       typeof window !== 'undefined' &&
-      !new URLSearchParams(window.location.search).has('state'),
+      (googleCallbackUrl?.searchParams.get('auth') === 'google' ||
+        !new URLSearchParams(window.location.search).has('state')),
   },
 });
