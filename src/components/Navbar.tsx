@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { startAmazonLogin } from '../services/amazon';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { ActiveTab, Track, Artist, UserProfile } from '../types';
 import {
@@ -51,6 +52,8 @@ export function Navbar({
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [amazonBusy, setAmazonBusy] = useState(false);
+  const [amazonError, setAmazonError] = useState('');
 
   const hasSearchContent = searchQuery.trim().length > 0;
 
@@ -257,6 +260,15 @@ export function Navbar({
                     <div className="truncate text-[10px] text-neutral-500">{user.email}</div>
                   </div>
                   <button onClick={() => { onSelectTab('library'); setShowProfile(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white">Your library</button>
+                  <button disabled={amazonBusy} onClick={async () => {
+                    setAmazonBusy(true); setAmazonError('');
+                    try { await startAmazonLogin({ link: true }); }
+                    catch (caught) {
+                      setAmazonError(caught instanceof Error ? caught.message : 'Could not connect Amazon.');
+                      setAmazonBusy(false);
+                    }
+                  }} className="w-full rounded-lg px-2 py-2 text-left text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white disabled:opacity-60">{amazonBusy ? 'Connecting to Amazon…' : 'Connect Amazon'}</button>
+                  {amazonError && <p role="alert" className="px-2 py-1 text-xs text-rose-200">{amazonError}</p>}
                   <button onClick={() => { void onSignOut(); setShowProfile(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white">Sign out</button>
                   <button onClick={() => { onDeleteAccount(); setShowProfile(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs text-rose-400 hover:bg-rose-950/40">Delete account</button>
                 </div>

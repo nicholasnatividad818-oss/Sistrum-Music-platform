@@ -45,6 +45,10 @@ npm run dev
 
 The app runs on port 3000 by default.
 
+## Login with Amazon
+
+The sign-in dialog includes Login with Amazon, backed by the `amazon-auth` Supabase Edge Function. See [Login with Amazon setup](docs/login-with-amazon.md) for configuration, account-linking rules, and manual deployment steps.
+
 ## Available Scripts
 
 ```bash
