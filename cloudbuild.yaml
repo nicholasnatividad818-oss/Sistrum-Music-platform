@@ -16,6 +16,8 @@ steps:
       - VITE_POSTHOG_KEY=$_POSTHOG_KEY
       - --build-arg
       - VITE_POSTHOG_HOST=$_POSTHOG_HOST
+      - --build-arg
+      - VITE_AMAZON_CLIENT_ID=$_AMAZON_CLIENT_ID
       - -f
       - Dockerfile
       - .
@@ -46,6 +48,7 @@ substitutions:
   _SPOTIFY_CLIENT_ID: ''
   _SPOTIFY_REDIRECT_URI: ''
   _POSTHOG_KEY: ''
+  _AMAZON_CLIENT_ID: ''
   _POSTHOG_HOST: 'https://us.i.posthog.com'
 availableSecrets:
   secretManager:

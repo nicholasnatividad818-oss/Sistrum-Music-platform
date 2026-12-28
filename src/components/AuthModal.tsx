@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { KeyRound, Loader2, LogIn, UserPlus, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { sendPasswordReset, signIn, signUp } from '../services/auth';
+import { AmazonLoginButton } from './AmazonLoginButton';
 
 interface AuthModalProps {
   recovery?: boolean;
@@ -88,7 +89,7 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
-        className="w-full max-w-md rounded-3xl border border-neutral-800 bg-neutral-950 p-6 shadow-2xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-neutral-800 bg-neutral-950 p-6 shadow-2xl"
       >
         <div className="mb-6 flex items-start justify-between">
           <div>
@@ -194,6 +195,15 @@ export function AuthModal({
             {recovery ? 'Save new password' : mode === 'signin' ? 'Sign in' : 'Create beta account'}
           </button>
         </form>
+
+        {!recovery && (
+          <AmazonLoginButton
+            disabled={busy}
+            termsAccepted={mode === 'signup' ? accepted : undefined}
+            onOpenTerms={onOpenTerms}
+            onOpenPrivacy={onOpenPrivacy}
+          />
+        )}
 
         <div className="mt-5 flex items-center justify-between text-xs">
           <button
